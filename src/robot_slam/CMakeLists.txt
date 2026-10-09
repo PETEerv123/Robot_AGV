@@ -11,7 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(slam_toolbox REQUIRED)
 
 install(
-  DIRECTORY config
+  DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME}
 )
 if(BUILD_TESTING)

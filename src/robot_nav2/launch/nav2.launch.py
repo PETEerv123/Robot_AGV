@@ -27,7 +27,11 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
     autostart = LaunchConfiguration("autostart")
     params_file = LaunchConfiguration("params_file")
-
+    slam = LaunchConfiguration("slam")
+    declare_slam = DeclareLaunchArgument(
+        "slam",
+        default_value="false",
+    )
     declare_use_sim_time = DeclareLaunchArgument(
         "use_sim_time",
         default_value="false",
@@ -49,6 +53,7 @@ def generate_launch_description():
             "use_sim_time": use_sim_time,
             "autostart": autostart,
             "params_file": params_file,
+            "slam": slam,
         }.items(),
     )
 
@@ -57,6 +62,7 @@ def generate_launch_description():
             declare_use_sim_time,
             declare_autostart,
             declare_params_file,
+            declare_slam,
             navigation_launch,
         ]
     )

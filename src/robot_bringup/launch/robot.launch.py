@@ -1,7 +1,10 @@
 import os
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
+
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
@@ -10,6 +13,12 @@ from ament_index_python.packages import get_package_share_directory
 
 
 def generate_launch_description():
+    slam_arg = DeclareLaunchArgument(
+        "slam",
+        default_value="false",
+        description="Whether to run SLAM. If 'true', launches slam_toolbox + nav2. If 'false', launches amcl + nav2 with an existing map",
+    )
+    slam = LaunchConfiguration("slam")
 
     urdf_file = os.path.join(
         get_package_share_directory("robot_description"),
@@ -50,6 +59,7 @@ def generate_launch_description():
     )
     return LaunchDescription(
         [
+            slam_arg,
             Node(
                 package="robot_bridge_node",
                 executable="robot_bridge_node",
@@ -68,6 +78,16 @@ def generate_launch_description():
                 name="slam_toolbox",
                 output="screen",
                 parameters=[slam_param, {"use_sim_time": False}],
+                condition=IfCondition(slam),
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(nav2_launch),
+                launch_arguments={
+                    "slam": slam,
+                    "use_sim_time": "False",
+                    "params_file": nav2_yaml,
+                    "autostart": "True",
+                }.items(),
             ),
             Node(
                 package="robot_localization",
@@ -92,15 +112,6 @@ def generate_launch_description():
                         "robot_description": robot_description,
                     }
                 ],
-            ),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(nav2_launch),
-                launch_arguments={
-                    "slam": "False",
-                    "use_sim_time": "False",
-                    "params_file": nav2_yaml,
-                    "autostart": "True",
-                }.items(),
             ),
             Node(
                 package="twist_mux",

@@ -2,6 +2,7 @@ import os
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import UnlessCondition, IfCondition
 from launch.substitutions import LaunchConfiguration
 
 from launch_ros.actions import Node
@@ -12,9 +13,14 @@ def generate_launch_description():
     params_file = LaunchConfiguration("params_file")
     use_sim_time = LaunchConfiguration("use_sim_time")
     autostart = LaunchConfiguration("autostart")
+    slam = LaunchConfiguration("slam")
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                "slam",
+                default_value="false",
+            ),
             DeclareLaunchArgument(
                 "params_file",
                 default_value="",
@@ -81,6 +87,31 @@ def generate_launch_description():
                 ],
             ),
             Node(
+                package="nav2_amcl",
+                executable="amcl",
+                name="amcl",
+                output="screen",
+                parameters=[
+                    params_file,
+                    {"use_sim_time": use_sim_time},
+                ],
+                condition=UnlessCondition(slam),
+            ),
+            Node(
+                package="nav2_map_server",
+                executable="map_server",
+                name="map_server",
+                output="screen",
+                parameters=[
+                    params_file,
+                    {
+                        "use_sim_time": use_sim_time,
+                        "yaml_filename": "/home/jetson/Desktop/Robot_AGV/maps/map_1.yaml",
+                    },
+                ],
+                condition=UnlessCondition(slam),
+            ),
+            Node(
                 package="nav2_lifecycle_manager",
                 executable="lifecycle_manager",
                 name="lifecycle_manager_navigation",
@@ -98,6 +129,29 @@ def generate_launch_description():
                         ],
                     }
                 ],
+                condition=IfCondition(slam),
+            ),
+            Node(
+                package="nav2_lifecycle_manager",
+                executable="lifecycle_manager",
+                name="lifecycle_manager_navigation_amcl",
+                output="screen",
+                parameters=[
+                    {
+                        "use_sim_time": use_sim_time,
+                        "autostart": autostart,
+                        "node_names": [
+                            "map_server",
+                            "amcl",
+                            "controller_server",
+                            "planner_server",
+                            "smoother_server",
+                            "bt_navigator",
+                            "behavior_server",
+                        ],
+                    }
+                ],
+                condition=UnlessCondition(slam),
             ),
         ]
     )
