@@ -15,5 +15,5 @@ ros2 pkg prefix robot_bringup
 # ros2 launch realsense2_camera rs_launch.py
 # ros2 launch robot_bringup robot.launch.py
 
-# ros2 launch robot_bringup robot.launch.py slam:=true #Quét map
-ros2 launch robot_bringup robot.launch.py slam:=flase #loading map
+ros2 launch robot_bringup robot.launch.py slam:=true #Quét map
+# ros2 launch robot_bringup robot.launch.py slam:=flase #loading map
