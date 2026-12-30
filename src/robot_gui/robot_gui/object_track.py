@@ -387,7 +387,7 @@ class ObjectTrackTab(tk.Frame):
             height, width = frame.shape[:2]
 
             # Kích thước tối đa mỗi panel
-            max_width = 640
+            max_width = 320
             max_height = 480
 
             scale = min(max_width / width, max_height / height, 1.0)

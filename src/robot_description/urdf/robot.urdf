@@ -100,7 +100,7 @@
   <joint name="base_laser_joint" type="fixed">
     <parent link="base_link"/>
     <child link="laser_frame"/>
-    <origin xyz="0 -0.02 0.105" rpy="0 0 3.1415"/>
+    <origin xyz="0 -0.05 0.105" rpy="0 0 3.1415"/>
 
   </joint>
 
@@ -108,7 +108,7 @@
   <joint name="base_Fleft_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="Front_left_wheel"/>
-    <origin xyz="0.275 0.260 0.025" rpy="1.5708 0 0"/>
+    <origin xyz="0.26 0.300 0.025" rpy="1.5708 0 0"/>
     <axis xyz="0 1 0"/>
   </joint>
 
@@ -116,7 +116,7 @@
   <joint name="base_Fright_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="Front_right_wheel"/>
-    <origin xyz="0.275 -0.260 0.025" rpy="1.5708 0 0"/>
+    <origin xyz="0.26 -0.300 0.025" rpy="1.5708 0 0"/>
     <axis xyz="0 -1 0"/>
   </joint>
 
@@ -124,7 +124,7 @@
   <joint name="base_Bleft_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="Back_left_wheel"/>
-    <origin xyz="-0.275 -0.260 0.025" rpy="1.5708 0 0"/>
+    <origin xyz="-0.26 -0.300 0.025" rpy="1.5708 0 0"/>
     <axis xyz="0 1 0"/>
   </joint>
 
@@ -132,7 +132,7 @@
   <joint name="base_Bright_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="Back_right_wheel"/>
-    <origin xyz="-0.275 0.260 0.025" rpy="1.5708 0 0"/>
+    <origin xyz="-0.26 0.300 0.025" rpy="1.5708 0 0"/>
     <axis xyz="0 1 0"/>
   </joint>
 

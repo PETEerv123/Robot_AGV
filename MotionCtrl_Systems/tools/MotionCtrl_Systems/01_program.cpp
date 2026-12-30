@@ -1,3 +1,5 @@
+
+
 #include "01_program.h"
 #include "03_motor_control.h"
 #include "Adafruit_BNO08x.h"
@@ -18,7 +20,8 @@ sh2_SensorValue_t imuValue;
 #define ki 900.0f
 #define kd 0.0f
 
-
+volatile bool flag_checkcom;
+unsigned long lastcomtime;
 String inputString = "";
 char CMD[10];
 volatile bool stringComplete;
@@ -99,14 +102,17 @@ void set_up(void) {
 void main_loop(void) {
   unsigned long now = millis();
   float dt = (now - last_time) / 1000.0f; 
-  if (dt < 0.01f) return;  // 100 Hz
+  if (dt < 0.01f) return;  // 100ssssssssssssssssssssssssssssssssssssssssssssssssss Hz
   last_time = now;
   if (stringComplete) {
      if(strncmp(CMD,"nav2",4) == 0){
-      vTarget[0] = vx + vy - wz * (d - L);      // FL
-      vTarget[1] = vx - vy - wz * (d - L);      // BL
-      vTarget[2] = vx + vy + wz * (d - L);      // BR
-      vTarget[3] = vx - vy + wz * (d - L);      // FR
+      float vy_corrected = -vy;
+
+      vTarget[0] = vx + vy_corrected - wz * (d - L); // FL
+      vTarget[1] = vx - vy_corrected - wz * (d - L); // BL
+      vTarget[2] = vx + vy_corrected + wz * (d - L); // BR
+      vTarget[3] = vx - vy_corrected + wz * (d - L); // FR
+      
      }else if(strncmp(CMD,"rst",3) == 0){
       posX = realposX;
       posY = realposY;
@@ -119,7 +125,16 @@ void main_loop(void) {
 //      Serial.print(posY);Serial.print(",");
 //      Serial.println("");
     stringComplete = false;
-  }
+  }else if(flag_checkcom){
+      if(millis() - lastcomtime >= 1000){
+        lastcomtime = millis();
+        flag_checkcom = false;
+        vTarget[0] = 0;      // FL
+        vTarget[1] = 0;      // BL
+        vTarget[2] = 0;      // BR
+        vTarget[3] = 0;      // FR
+      }
+    }
 
   Motor_Encoder_SpeedPID_Procces(&motor_FL, -vTarget[0]); //m/s
   Motor_Encoder_SpeedPID_Procces(&motor_BL, -vTarget[1]);
@@ -161,6 +176,8 @@ void serialEvent() {
     inputString += inChar;
     if (inChar == '\n') {
       char buf[64];
+      flag_checkcom = true;
+      lastcomtime = millis();
       inputString.toCharArray(buf, sizeof(buf));
       char *token = strtok(buf, ",");
 

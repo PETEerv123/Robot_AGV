@@ -51,9 +51,9 @@ extern "C"
 #define QUAD_FACTOR      4.0f
 #define TICKS_PER_REV    (ENCODER_PPR * GEAR_RATIO * QUAD_FACTOR)
 
-#define d 0.275f // 275mm
-#define L 0.260f // 260mm
-#define R 0.050f //50mm
+#define d 0.3f
+#define L 0.260f
+#define R 0.075f
 #define WHEEL_CIRC  2.0 * M_PI * R
 
 #ifdef __cplusplus

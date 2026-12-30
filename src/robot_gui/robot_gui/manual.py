@@ -159,21 +159,16 @@ class ManualTab(tk.Frame):
         self.rotate_right_button.grid(row=3, column=2, padx=5, pady=(15, 5))
 
         # ====================================================
-        # RIGHT PANEL
+        # RIGHT PANEL: ROBOT STATE ONLY (NO NAV2 MAP)
         # ====================================================
 
         right = tk.Frame(self, bg="#111827")
         right.grid(row=0, column=1, sticky="nsew", padx=(10, 15), pady=15)
-
-        right.grid_rowconfigure(1, weight=1)
+        right.grid_rowconfigure(0, weight=1)
         right.grid_columnconfigure(0, weight=1)
 
-        # ----------------------------------------------------
-        # ROBOT STATE
-        # ----------------------------------------------------
-
         state_frame = tk.Frame(right, bg="#1f2937", padx=15, pady=10)
-        state_frame.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        state_frame.grid(row=0, column=0, sticky="new")
 
         tk.Label(
             state_frame,
@@ -195,15 +190,13 @@ class ManualTab(tk.Frame):
         ]
 
         for i, (name, unit) in enumerate(fields):
-            col = i
-
             tk.Label(
                 state_frame,
                 text=name,
                 bg="#1f2937",
                 fg="#9ca3af",
                 font=("Arial", 10, "bold"),
-            ).grid(row=1, column=col, padx=8, sticky="w")
+            ).grid(row=1, column=i, padx=8, sticky="w")
 
             value = tk.Label(
                 state_frame,
@@ -212,39 +205,8 @@ class ManualTab(tk.Frame):
                 fg="white",
                 font=("Arial", 11, "bold"),
             )
-            value.grid(row=2, column=col, padx=8, sticky="w")
-
+            value.grid(row=2, column=i, padx=8, sticky="w")
             self.state_labels[name] = value
-
-        # ----------------------------------------------------
-        # MAP
-        # ----------------------------------------------------
-
-        map_frame = tk.Frame(right, bg="#1f2937", bd=1, relief="solid")
-        map_frame.grid(row=1, column=0, sticky="nsew")
-
-        map_frame.grid_rowconfigure(0, weight=1)
-        map_frame.grid_columnconfigure(0, weight=1)
-
-        self.map_canvas = tk.Canvas(map_frame, bg="#0b0f14", highlightthickness=0)
-        self.map_canvas.grid(row=0, column=0, sticky="nsew")
-
-        self.map_canvas.bind("<Configure>", lambda event: self.draw_map())
-
-        # ----------------------------------------------------
-        # MAP STATUS
-        # ----------------------------------------------------
-
-        self.map_status = tk.Label(
-            map_frame,
-            text="MAP: waiting for /map",
-            bg="#1f2937",
-            fg="#9ca3af",
-            font=("Arial", 9),
-        )
-        self.map_status.grid(row=1, column=0, sticky="w", padx=8, pady=5)
-
-        self._last_map_signature = None
 
         # ====================================================
         # KEYBOARD
@@ -401,150 +363,11 @@ class ManualTab(tk.Frame):
         self.state_labels["Wz"].config(text=f"{c.feedback_wz:.3f} rad/s")
 
     # ========================================================
-    # MAP
-    # ========================================================
-
-    def draw_map(self):
-        self.map_canvas.delete("all")
-
-        c = self.controller
-
-        # RobotController must provide /map data.
-        data = getattr(c, "map_data", None)
-
-        if data is None:
-            self.map_canvas.create_text(
-                self.map_canvas.winfo_width() // 2,
-                self.map_canvas.winfo_height() // 2,
-                text="Waiting for /map ...",
-                fill="#9ca3af",
-                font=("Arial", 13),
-            )
-            return
-
-        width = getattr(c, "map_width", 0)
-        height = getattr(c, "map_height", 0)
-        resolution = getattr(c, "map_resolution", 0.05)
-
-        if width <= 0 or height <= 0:
-            return
-
-        canvas_w = max(self.map_canvas.winfo_width(), 1)
-        canvas_h = max(self.map_canvas.winfo_height(), 1)
-
-        # Fit entire map while preserving aspect ratio.
-        scale = min(canvas_w / (width * resolution), canvas_h / (height * resolution))
-
-        # Pixel size of each map cell.
-        cell = max(scale * resolution, 1.0)
-
-        map_w = width * cell
-        map_h = height * cell
-
-        offset_x = (canvas_w - map_w) / 2.0
-        offset_y = (canvas_h - map_h) / 2.0
-
-        # ----------------------------------------------------
-        # OCCUPANCY GRID
-        #
-        # -1 = unknown
-        #  0 = free
-        # 100 = occupied
-        # ----------------------------------------------------
-
-        # Draw cells as rectangles.
-        # Skip empty/free cells only when the map is too large.
-        for my in range(height):
-            row_start = my * width
-
-            for mx in range(width):
-                value = data[row_start + mx]
-
-                if value < 0:
-                    fill = "#374151"
-                elif value >= 65:
-                    fill = "#111111"
-                else:
-                    fill = "#e5e7eb"
-
-                x1 = offset_x + mx * cell
-                y1 = offset_y + (height - 1 - my) * cell
-                x2 = x1 + cell
-                y2 = y1 + cell
-
-                self.map_canvas.create_rectangle(x1, y1, x2, y2, fill=fill, outline="")
-
-        # ----------------------------------------------------
-        # ROBOT POSITION
-        # ----------------------------------------------------
-
-        origin_x = getattr(c, "map_origin_x", 0.0)
-        origin_y = getattr(c, "map_origin_y", 0.0)
-
-        robot_x = c.robot_x
-        robot_y = c.robot_y
-        robot_yaw = c.robot_yaw
-
-        rx = offset_x + (robot_x - origin_x) / resolution * cell
-        ry = offset_y + (height - (robot_y - origin_y) / resolution) * cell
-
-        robot_radius = max(min(cell * 3.0, 14.0), 5.0)
-
-        self.map_canvas.create_oval(
-            rx - robot_radius,
-            ry - robot_radius,
-            rx + robot_radius,
-            ry + robot_radius,
-            fill="#2563eb",
-            outline="white",
-            width=2,
-        )
-
-        # Heading arrow.
-        arrow_length = max(robot_radius * 2.5, 15.0)
-
-        hx = rx + math.cos(robot_yaw) * arrow_length
-        hy = ry - math.sin(robot_yaw) * arrow_length
-
-        self.map_canvas.create_line(
-            rx, ry, hx, hy, fill="white", width=3, arrow=tk.LAST
-        )
-
-        self.map_canvas.create_text(
-            rx,
-            ry + robot_radius + 10,
-            text=f"({robot_x:.2f}, {robot_y:.2f})",
-            fill="white",
-            font=("Arial", 9, "bold"),
-        )
-
-        self.map_status.config(
-            text=f"MAP: {width} x {height} | resolution: {resolution:.3f} m"
-        )
-
-    # ========================================================
     # UPDATE
     # ========================================================
 
     def update(self):
         self.update_state()
-
-        c = self.controller
-
-        signature = (
-            getattr(c, "map_width", 0),
-            getattr(c, "map_height", 0),
-            getattr(c, "map_resolution", 0.05),
-            id(getattr(c, "map_data", None)),
-        )
-
-        # Redraw when a new map arrives.
-        if signature != self._last_map_signature:
-            self._last_map_signature = signature
-            self.draw_map()
-        else:
-            # Robot moves even when map itself does not change.
-            self.draw_map()
 
     # ========================================================
     # DESTROY
@@ -553,4 +376,3 @@ class ManualTab(tk.Frame):
     def destroy(self):
         self.unbind_all("<KeyPress>")
         self.unbind_all("<KeyRelease>")
-        super().destroy()

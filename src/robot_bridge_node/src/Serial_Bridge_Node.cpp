@@ -126,7 +126,7 @@ private:
     double wz = msg->angular.z;
 
     // if (std::abs(wz) > 0.001 && std::abs(wz) < 0.3) {
-    //   wz = std::copysign(0.5, wz);
+    // wz = std::copysign(4.0, wz);
     // }
 
     std::stringstream ss;
